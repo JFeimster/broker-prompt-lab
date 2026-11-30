@@ -1,0 +1,13 @@
+.build-kit/
+node_modules/
+dist/
+.next/
+.vercel/
+.env
+.env.*
+!.env.example
+AGENTS.md
+BUILD-REPORT.md
+data/approved-article.md
+docs/architecture.md
+docs/integrations.md

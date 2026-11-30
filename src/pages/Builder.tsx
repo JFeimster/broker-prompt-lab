@@ -1,0 +1,15 @@
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { CopyButton } from '../components/CopyButton';
+import { downloadFile, substitute } from '../lib/assemble';
+import { findPrompt, prompts } from '../lib/registry';
+
+export function Builder() {
+  const [params,setParams] = useSearchParams();
+  const selectedId = params.get('prompt') || prompts[0].id;
+  const prompt = findPrompt(selectedId) || prompts[0];
+  const [values,setValues] = useState<Record<string,string>>({});
+  const result = useMemo(() => substitute(prompt.template,prompt.variables,values), [prompt, values]);
+  function choose(id: string) { setValues({}); setParams({prompt:id}); }
+  return <div className="page-wrap"><div className="page-heading"><span className="eyebrow">WORKSPACE / LOCAL ASSEMBLY</span><h1>PROMPT BUILDER<span className="period">.</span></h1><p>Fill only the fields you know. Unfilled placeholders remain visible in the result.</p></div><div className="builder-layout"><section className="workspace-panel"><div className="panel-header"><span>01 / SELECT & CUSTOMIZE</span><span>{prompt.id}</span></div><label className="field-label" htmlFor="prompt-select">APPROVED PROMPT</label><select id="prompt-select" value={prompt.id} onChange={event => choose(event.target.value)}>{prompts.map(item => <option key={item.id} value={item.id}>{item.id} — {item.title}</option>)}</select><p className="field-help">{prompt.use_case}</p><div className="field-divider"/>{prompt.variables.map(variable => <label className="input-group" key={variable.key}><span>{variable.label.toUpperCase()}</span><textarea rows={3} value={values[variable.key] || ''} placeholder={variable.placeholder} onChange={event => setValues(current => ({...current,[variable.key]:event.target.value}))}/></label>)}<button className="text-action" onClick={() => setValues({})}>RESET FIELDS ↺</button></section><section className="workspace-panel preview-panel"><div className="panel-header"><span>02 / PREVIEW RESULT</span><span>NO AUTO-RUN</span></div><h2>{prompt.title}</h2><div className="preview-text">{result.text}</div><div className={`unresolved ${result.unresolved.length ? '' : 'complete'}`}>{result.unresolved.length ? <><strong>{result.unresolved.length} UNRESOLVED PLACEHOLDER{result.unresolved.length > 1 ? 'S' : ''}</strong><span>{result.unresolved.join(' · ')}</span></> : <strong>ALL RECOGNIZED FIELDS FILLED</strong>}</div><div className="action-row"><CopyButton text={result.text} label="COPY RESULT"/><button className="button button-outline" onClick={() => downloadFile(`${prompt.id.toLowerCase()}-prompt.txt`, result.text, 'text/plain;charset=utf-8')}>EXPORT .TXT ↓</button><button className="button button-outline" onClick={() => downloadFile(`${prompt.id.toLowerCase()}-prompt.json`, JSON.stringify({id:prompt.id,title:prompt.title,text:result.text,unresolved:result.unresolved},null,2), 'application/json;charset=utf-8')}>EXPORT .JSON ↓</button></div><p className="privacy-note">Inputs stay in memory on this page and are cleared on refresh. Review the result before putting it into any AI tool.</p></section></div></div>;
+}

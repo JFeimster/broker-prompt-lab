@@ -1,0 +1,9 @@
+{
+  "collection": "loan-broker-ai-playbook",
+  "version": "1.0.0",
+  "source_owner": "ai-agent-arsenal/ai-tools/prompts/loan-broker-ai-playbook",
+  "source_commit": null,
+  "status": "local-kit-candidate-uncommitted",
+  "registry_sha256": "382383896255e0adec483a044345e73f10806f7a5d9d340d90d5a8327e67d953",
+  "approved_article_sha256": "7e9313627db6585eb4da9e6989494f2553e50422de813510c1f525799e4a0f69"
+}
