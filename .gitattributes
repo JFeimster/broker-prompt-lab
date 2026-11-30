@@ -1,0 +1,2 @@
+# Canonical package hashes cover exact bytes; preserve LF on Windows checkouts.
+data/packages/loan-broker-ai-playbook/* text eol=lf
