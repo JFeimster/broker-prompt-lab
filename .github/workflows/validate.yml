@@ -1,0 +1,29 @@
+name: Validate workstation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run validate:source
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Verify private candidate exclusion
+        run: |
+          test ! -d dist/staging
+          test ! -d dist/sources
+          test ! -e dist/prompt-import-candidates.json
+          if grep -R -E 'BV-305|DAC-005|CRE-006|BF-015' dist; then exit 1; fi
