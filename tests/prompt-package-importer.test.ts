@@ -78,3 +78,14 @@ describe('version-pinned prompt package importer', () => {
     ])).toMatchObject({ repository: 'owner/repo', sourcePath: 'collection', allowContentChanges: true });
   });
 });
+
+describe('additive collection import',()=>{
+ it('accepts the reviewed no-inline-variable templates',()=>{
+  const dir=resolve('data/packages/business-funding-ai-prompts');
+  const files=new Map(['collection.json','prompts.json','prompts.schema.json','master-prompt.md','workflows.json'].map(file=>[file,readFileSync(resolve(dir,file))]));
+  const result=validatePromptPackage(files,{version:'1.0.0',commit:'39a3f837924554b3fa46b945d5a03ff7acee3e3c',repository:'JFeimster/ai-agent-arsenal',sourcePath:'ai-tools/prompts/business-funding-ai-prompts'});
+  expect(result.registry.prompts).toHaveLength(15);
+  expect(result.registry.prompts.filter((p:{variables:unknown[]})=>p.variables.length===0)).toHaveLength(4);
+ });
+ it('parses the additive import option',()=>{expect(parseImportArguments(['--repo','JFeimster/ai-agent-arsenal','--path','ai-tools/prompts/business-funding-ai-prompts','--version','1.0.0','--commit','39a3f837924554b3fa46b945d5a03ff7acee3e3c','--add-collection'])).toMatchObject({addCollection:true});});
+});

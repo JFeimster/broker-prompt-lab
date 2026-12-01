@@ -28,7 +28,7 @@ function Workspace({prompt,profileId,setProfileId,contextValues,setContextValues
   return <div className="builder-layout"><section className="workspace-panel"><div className="panel-header"><span>01 / CUSTOMIZE</span><span>{prompt.id}</span></div>
   <h2>{prompt.title}</h2><p className="field-help">{prompt.use_case}</p>
   <p className="field-help"><strong>Expected output:</strong> {prompt.expected_output}</p><div className="field-divider"/>
-  {!prompt.variables.length&&<p>No input variables. This approved prompt is ready to copy.</p>}
+  {!prompt.variables.length&&<p>No inline variables. Use your verified business context or attach the business funding profile below.</p>}{prompt.collection_id==='business-funding-ai-prompts'&&<p className="field-help">These templates are designed for funding applicants. Attach the Business funding context if you have not already established your profile in the AI conversation.</p>}
   {prompt.variables.map(v=><VariableField key={v.key} variable={v} value={values[v.key]||''} onChange={value=>setValues(current=>({...current,[v.key]:value}))}/>)}
   <button className="text-action" onClick={()=>setValues({})}>RESET TASK FIELDS ↺</button><div className="field-divider"/>
   <label className="input-group"><span>CONTEXT PROFILE (optional)</span><select value={profileId} onChange={e=>{setProfileId(e.target.value);setContextValues({});setAttach(Boolean(e.target.value));}}><option value="">No context profile</option>{contextProfiles.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
