@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,3 +109,30 @@ for (const workflow of workflows.workflows) {
 
 console.log(`Source validated: ${registry.prompts.length} schema-valid prompts, five categories, ten master paragraphs, ${workflows.workflows.length} reviewed workflow(s), immutable source commit, and locked source/artifact SHA-256 hashes${article ? ', approved article exact-copy check' : ''}.`);
 if (!article) console.warn('Approved article artifact is excluded from the public repository; its pinned source hash remains recorded and validated in data/source-lock.json.');
+
+const allIds = new Set(registry.prompts.map(p=>p.id));
+const allSlugs = new Set(registry.prompts.map(p=>p.slug));
+const additional = readdirSync(repoPath('data/packages'), {withFileTypes:true}).filter(d=>d.isDirectory()&&d.name!==lock.collection);
+for (const dir of additional) {
+  const id=dir.name;
+  const packageDirectory=`data/packages/${id}`;
+  const extraLock=JSON.parse(read(`${packageDirectory}/source-lock.json`));
+  assert(extraLock.collection===id && extraLock.status==='verified-version-pinned' && extraLock.source_repository==='JFeimster/ai-agent-arsenal' && extraLock.source_path===`ai-tools/prompts/${id}` && extraLock.package_directory===packageDirectory, `Untrusted package lock: ${id}`);
+  const files=new Map(packageFileNames.map(file=>[file,read(`${packageDirectory}/${file}`)]));
+  const extra=validatePromptPackage(files,{version:extraLock.version,commit:extraLock.source_commit,repository:extraLock.source_repository,sourcePath:extraLock.source_path});
+  assert(extra.collection.id===id && extra.articleHash===null && extraLock.approved_article_sha256===extra.collection.source.sha256 && extraLock.source_files_sha256['approved-article.md']===extra.collection.source.sha256, `Source provenance mismatch: ${id}`);
+  assert(extraLock.source_commit_url===`https://github.com/${extraLock.source_repository}/tree/${extraLock.source_commit}/${extraLock.source_path}`, `Unpinned source URL: ${id}`);
+  for(const [file,bytes] of files) assert(hash(bytes)===extraLock.source_files_sha256[file]&&hash(bytes)===extraLock.package_artifacts_sha256[`${packageDirectory}/${file}`], `Source hash mismatch: ${id}/${file}`);
+  const regPath=`src/data/collections/${id}/registry.json`, wfPath=`src/data/collections/${id}/workflows.json`;
+  const reg=read(regPath), wf=read(wfPath);
+  assert(reg.equals(jsonBytes(extra.registry)) && wf.equals(jsonBytes(extra.workflows)), `Noncanonical projection: ${id}`);
+  assert(hash(reg)===extraLock.registry_sha256 && hash(wf)===extraLock.workflows_sha256 && hash(reg)===extraLock.consumer_artifacts_sha256[regPath] && hash(wf)===extraLock.consumer_artifacts_sha256[wfPath], `Projection hash mismatch: ${id}`);
+  const provPath=`${packageDirectory}/provenance.json`, provBytes=read(provPath), prov=JSON.parse(provBytes);
+  assert(hash(provBytes)===extraLock.package_artifacts_sha256[provPath]&&prov.collection.id===id&&prov.collection.version===extraLock.version&&prov.source.commit===extraLock.source_commit&&prov.source.repository===extraLock.source_repository&&prov.source.path===extraLock.source_path&&prov.source.commit_url===extraLock.source_commit_url&&JSON.stringify(prov.source_files_sha256)===JSON.stringify(extraLock.source_files_sha256)&&JSON.stringify(prov.consumer_artifacts_sha256)===JSON.stringify(extraLock.consumer_artifacts_sha256), `Package provenance mismatch: ${id}`);
+  for(const prompt of extra.registry.prompts) {
+    assert(!allIds.has(prompt.id)&&!allSlugs.has(prompt.slug)&&prompt.human_review_required===true,`Duplicate or unreviewed prompt: ${prompt.id}`);
+    allIds.add(prompt.id); allSlugs.add(prompt.slug);
+  }
+  console.log(`Validated additional collection ${id}: ${extra.registry.prompts.length} pinned prompts.`);
+}
+assert(allIds.size===40 && Array.from({length:15},(_,i)=>'BF-'+String(i+1).padStart(3,'0')).every(id=>allIds.has(id)), 'Publication inventory must remain exactly 25 LB + 15 BF prompts');

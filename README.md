@@ -1,6 +1,6 @@
 # Broker Prompt Lab
 
-Local, execution-free utility for 25 approved loan broker prompts. React, TypeScript, Vite. The app consumes a local, generated snapshot of the immutable AI Agent Arsenal `loan-broker-ai-playbook` v1.0.0 package. `data/source-lock.json` records its full source commit and SHA-256 hashes; the app does not fetch GitHub at runtime.
+Local, execution-free utility for 40 approved prompts (25 loan broker + 15 business funding). React, TypeScript, Vite. The app consumes a local, generated snapshot of the immutable AI Agent Arsenal `loan-broker-ai-playbook` v1.0.0 package. `data/source-lock.json` records its full source commit and SHA-256 hashes; the app does not fetch GitHub at runtime.
 
 ## Run
 
@@ -35,3 +35,5 @@ The command fetches only files at that commit, checks the canonical JSON Schema 
 `/`, `/prompts`, five category routes, `/builder`, `/master-prompt`, `/workflows`, `/playbook`, `/embed`, `/privacy`, `/about`. `/prompts?prompt=LB-001` opens a prompt directly; `/builder?prompt=LB-001` selects it.
 
 The workflow exports raw approved instructions for human review. It does not execute them.
+
+Phase 3 adds the independently version-pinned business funding collection and keeps the original broker package unchanged. See `docs/prompt-package-import.md`.

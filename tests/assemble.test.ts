@@ -4,9 +4,9 @@ import { categories, prompts, registry, searchPrompts, workflow } from '../src/l
 
 describe('approved collection', () => {
   it('has exact category and workflow coverage', () => {
-    expect(prompts).toHaveLength(25);
-    expect(new Set(prompts.map(prompt => prompt.id)).size).toBe(25);
-    expect(categories.map(category => category.prompt_ids.length)).toEqual([5,5,5,5,5]);
+    expect(prompts).toHaveLength(40);
+    expect(new Set(prompts.map(prompt => prompt.id)).size).toBe(40);
+    expect(categories.map(category => category.prompt_ids.length)).toEqual([5,5,5,5,5,3,3,3,3,3]);
     expect(registry.collection.master_prompt.paragraphs).toHaveLength(10);
     expect(workflow.steps).toHaveLength(10);
     expect(workflow.steps.every(step => prompts.some(prompt => prompt.id === step.prompt_id))).toBe(true);

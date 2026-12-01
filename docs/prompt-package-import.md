@@ -37,3 +37,11 @@ Applications can also consume the vendored canonical `prompts.json`, `collection
 `npm run validate:source` is offline. It checks the pinned source identity, every vendored package file hash, the provenance record, the canonical schema, and the generated consumer artifact hashes. CI therefore validates the committed snapshot without reaching GitHub. `data/source-lock.json` and `data/packages/<collection-id>/provenance.json` record the repository, source path, immutable commit, version, source file hashes, and consumer artifact hashes.
 
 The core importer is in `scripts/lib/prompt-package-importer.mjs`; the CLI is a thin wrapper. Its CLI supports output-path overrides for consumer applications while preserving the same commit, schema, hash, and copy-preservation checks.
+
+## Add a reviewed collection without replacing the broker package
+
+```bash
+npm run import:package -- --repo JFeimster/ai-agent-arsenal --path ai-tools/prompts/business-funding-ai-prompts --version 1.0.0 --commit 39a3f837924554b3fa46b945d5a03ff7acee3e3c --add-collection
+```
+
+The additive switch derives independent package and consumer paths and stores an independent source lock alongside the package. The original source lock and original 25 prompts are unchanged. Validation checks both sets offline, including unique IDs and slugs; explicit public allowlisting is still required before rendering. No draft content belongs in this repository.

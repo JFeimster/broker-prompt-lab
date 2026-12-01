@@ -26,4 +26,4 @@ jobs:
           test ! -d dist/staging
           test ! -d dist/sources
           test ! -e dist/prompt-import-candidates.json
-          if grep -R -E 'BV-305|DAC-005|CRE-006|BF-015' dist; then exit 1; fi
+          if grep -R -E 'BV-305|DAC-005|CRE-006' dist; then exit 1; fi

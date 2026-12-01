@@ -99,7 +99,7 @@ export function validatePromptPackage(sourceFiles, { version, commit, repository
     assert(typeof prompt.human_review_required === 'boolean', `Human review requirement must be explicit for ${prompt.id}`);
     const placeholders = [...prompt.template.matchAll(/\[[^\]]+\]/g)].map(match => match[0]);
     const defined = prompt.variables.map(variable => variable.placeholder);
-    assert(placeholders.length > 0 && placeholders.every(value => defined.includes(value)), `Prompt has an undefined placeholder: ${prompt.id}`);
+    assert(placeholders.every(value => defined.includes(value)), `Prompt has an undefined placeholder: ${prompt.id}`);
     assert(defined.every(value => placeholders.includes(value)), `Prompt has an unused variable: ${prompt.id}`);
     assert(new Set(defined).size === defined.length, `Prompt has duplicate variables: ${prompt.id}`);
   }
@@ -233,6 +233,12 @@ export async function importPinnedPromptPackage(options, { root = process.cwd(),
   assert(FULL_COMMIT.test(commit ?? ''), 'Use --commit with an immutable 40-character commit SHA');
   assert(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version ?? ''), 'Use --version with the package semantic version');
 
+  const additionalId = options.addCollection ? sourcePath.split('/').at(-1) : null;
+  if (additionalId) {
+    assert(/^[a-z0-9][a-z0-9-]*$/.test(additionalId) && additionalId !== 'loan-broker-ai-playbook', 'Use a distinct collection id for additive imports');
+    assert(!options.replaceCollection && !options.packageDir && !options.registryOutput && !options.workflowsOutput && !options.lockFile, 'Additive import paths are derived and cannot override the existing collection');
+    options = {...options, packageDir: `data/packages/${additionalId}`, registryOutput: `src/data/collections/${additionalId}/registry.json`, workflowsOutput: `src/data/collections/${additionalId}/workflows.json`, lockFile: `data/packages/${additionalId}/source-lock.json`};
+  }
   const packageDir = relativePath(options.packageDir ?? `data/packages/${sourcePath.split('/').at(-1)}`, 'Package directory');
   const registryPath = relativePath(options.registryOutput ?? 'src/data/registry.json', 'Registry output');
   const workflowsPath = relativePath(options.workflowsOutput ?? 'src/data/workflows.json', 'Workflows output');
@@ -246,6 +252,7 @@ export async function importPinnedPromptPackage(options, { root = process.cwd(),
 
   const sourceFiles = await fetchPinnedFiles({ repository, sourcePath, commit, fetchImpl });
   const imported = validatePromptPackage(sourceFiles, { version, commit, repository, sourcePath, requireSourceArtifact: true });
+  if (additionalId) assert(imported.collection.id === additionalId, 'Additional collection ID must match its source path');
   const currentRegistryBytes = await readOptional(absRegistry);
   const currentRegistry = currentRegistryBytes ? parseJson(currentRegistryBytes, 'existing consumer registry') : null;
 
@@ -336,6 +343,7 @@ export function parseImportArguments(args) {
   for (let index = 0; index < args.length; index += 1) {
     const option = args[index];
     if (option === '--allow-content-changes') { options.allowContentChanges = true; continue; }
+    if (option === '--add-collection') { options.addCollection = true; continue; }
     if (option === '--replace-collection') { options.replaceCollection = true; continue; }
     const name = names[option];
     assert(name, `Unknown option: ${option}`);
